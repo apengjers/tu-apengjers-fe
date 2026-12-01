@@ -454,6 +454,50 @@ export default function ChatWidget() {
     setShowQuickReply(false);
     setNavLinks(null);
 
+    // Deteksi kode order langsung (AJ-XXXX) → auto track tanpa perlu klik kategori
+    const orderCodeMatch = text.match(/\b(AJ-[A-F0-9]{32,})\b/i);
+    if (orderCodeMatch) {
+      const code = orderCodeMatch[1].toUpperCase();
+      pushMsg("user", text);
+      setInput("");
+      setTypingLabel("Mengambil status pesanan...");
+      setIsTyping(true);
+      try {
+        const { data } = await api.get(`/api/orders/track/${code}`);
+        const o = data;
+        const statusMap = {
+          new:        "🆕 Baru masuk",
+          confirmed:  "✅ Dikonfirmasi",
+          processing: "⚙️ Sedang diproses",
+          completed:  "🎉 Selesai",
+          cancelled:  "❌ Dibatalkan",
+        };
+        const payMap = {
+          unpaid:   "⏳ Belum dibayar",
+          paid:     "✅ Sudah dibayar",
+          refunded: "↩️ Direfund",
+        };
+        pushMsg("assistant",
+          `**Detail Order ${o.orderCode}**\n\n` +
+          `📦 Produk: ${o.productName}\n` +
+          `🎮 Game: ${o.gameName || "-"}\n` +
+          `📊 Status: ${statusMap[o.status] || o.status}\n` +
+          `💳 Pembayaran: ${payMap[o.paymentStatus] || o.paymentStatus}\n` +
+          `💰 Total: Rp${o.totalPrice?.toLocaleString("id-ID")}\n` +
+          `📅 Tanggal: ${new Date(o.createdAt).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}`
+        );
+      } catch (err) {
+        if (err.response?.status === 404) {
+          pushMsg("assistant", `Order dengan kode **${code}** tidak ditemukan. Pastikan kode sudah benar.`);
+        } else {
+          pushMsg("assistant", "Gagal mengambil data order. Coba lagi.");
+        }
+      } finally {
+        setIsTyping(false);
+      }
+      return;
+    }
+
     // Cek apakah user mau langsung order
     if (detectOrderTrigger(text)) {
       const userMsg = { id: `${Date.now()}-user`, role: "user", text };
