@@ -357,14 +357,8 @@ export default function ChatWidget() {
       return;
     }
 
-    // Track order — wajib login, lalu input order code
+    // Track order — input order code, tidak perlu login
     if (cat.trackOrder) {
-      const user = await fetchCurrentUser();
-      if (!user) {
-        pushMsg("assistant", "Untuk track order, kamu perlu login dulu ya! 🔒");
-        setShowLoginModal(true);
-        return;
-      }
       setActiveCategory(cat);
       setTrackMode(true);
       pushMsg("assistant", "Masukkan kode order kamu (contoh: `ORD-XXXXXXXXXX`) untuk melihat status pesanan.");
@@ -413,7 +407,7 @@ export default function ChatWidget() {
     setIsTyping(true);
 
     try {
-      const { data } = await api.get(`/api/orders/mine/${code}`);
+      const { data } = await api.get(`/api/orders/track/${code}`);
       const o = data;
 
       const statusMap = {
