@@ -57,12 +57,12 @@ const faqs = [
   {
     question: "Data apa yang perlu disiapkan untuk joki?",
     answer:
-      "Siapkan nama experience Roblox, target yang ingin dicapai, dan catatan khusus. Rincian yang diperlukan bisa berbeda untuk setiap layanan.",
+      "Siapkan username dan password akun Roblox, nomor WhatsApp, dan kode backup kalau verifikasi 2 langkah aktif.",
   },
   {
     question: "Apakah saya perlu memberikan password atau kode OTP?",
     answer:
-      "Jangan kirim password, kode OTP, atau kode pemulihan lewat chat. Detail akses untuk setiap layanan harus dijelaskan dengan aman sebelum pemesanan.",
+      "Untuk joki, password wajib karena admin login ke akunmu, hanya untuk mengerjakan pesananmu. Kode backup opsional. Isi hanya di form order, jangan lewat chat. Datanya dienkripsi dan dihapus saat pesanan selesai atau dibatalkan. Berbagi akses akun tidak diizinkan ketentuan Roblox, jadi akun bisa kena sanksi. Gift Item tidak perlu password, dan kami tidak pernah meminta kode OTP.",
   },
   {
     question: "Apakah semua item bisa dikirim sebagai gift?",
@@ -104,7 +104,7 @@ export default function HomeSections() {
   return (
     <>
       <Helmet>
-        <title>Joki Roblox & Gift Item | ApengJers</title>
+        <title>Joki Roblox & Gift Item | APENGJERS</title>
         <meta
           name="description"
           content="Lihat layanan joki Roblox dan gift item dari ApengJers. Pilih layanan, siapkan detail, dan pantau pesananmu."
@@ -151,7 +151,7 @@ export default function HomeSections() {
               </div>
               <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-slate-400">
                 <FiShield className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                Jangan bagikan password, OTP, atau kode pemulihan akun.
+                Joki perlu login ke akunmu. Isi password hanya di form order, jangan lewat chat.
               </p>
             </div>
 

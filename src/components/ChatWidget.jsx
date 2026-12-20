@@ -101,6 +101,40 @@ function detectOrderTrigger(text) {
   }
   return false;
 }
+
+// ─── Cek pesanan ──────────────────────────────────────────────────────────────
+// Dijawab langsung dari data pesanan, bukan oleh AI, supaya statusnya pasti benar.
+const ORDER_CODE_PATTERN = /\bAJ-[A-Z0-9]{6,64}\b/i;
+const ORDER_WORD = "(?:pesanan|pesenan|order|orderan|transaksi)(?:ku|nya)?";
+const CHECK_WORD = "(?:cek|cekin|check|lacak|track|status|lihat|liat)";
+const CHECK_ORDER_PATTERN = new RegExp(`\\b${CHECK_WORD}\\b.*\\b${ORDER_WORD}\\b|\\b${ORDER_WORD}\\b.*\\b(?:${CHECK_WORD}|sampai mana|sampe mana|(?:sudah|udah|belum|blm) (?:di)?(?:proses|kirim|selesai))\\b|\\bcekin\\b`, "i");
+const NOT_ORDER_CHECK = /\b(?:harga|stok|cara|voucher|promo)\b/i;
+const isOrderCheck = (text) => CHECK_ORDER_PATTERN.test(text) && !NOT_ORDER_CHECK.test(text);
+
+function orderStatusText({ status, paymentStatus }) {
+  if (paymentStatus === "refund_required") return "Dibatalkan, refund sedang diurus admin";
+  if (paymentStatus === "refunded") return "Dibatalkan, dana sudah dikembalikan";
+  if (status === "cancelled") return "Dibatalkan";
+  if (status === "completed") return "Selesai";
+  if (status === "processing") return "Sedang dikerjakan";
+  if (paymentStatus === "paid") return "Sudah dibayar, menunggu diproses admin";
+  return "Menunggu pembayaran";
+}
+
+const orderSummary = (order) => [
+  `**${order.productName} × ${order.quantity}**`,
+  `- Status: **${orderStatusText(order)}**`,
+  ...(order.gameName ? [`- Game: ${order.gameName}`] : []),
+  `- Total: Rp${Number(order.totalPrice).toLocaleString("id-ID")}`,
+  `- Dipesan: ${new Date(order.createdAt).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}`,
+  `- Nomor pesanan: ${order.orderCode}`,
+].join("\n");
+
+const orderLinks = (order) => [
+  ...(order.status === "new" && order.paymentStatus === "unpaid" ? [{ label: "Bayar sekarang", to: `/pembayaran/${order.orderCode}` }] : []),
+  { label: "Lihat detail pesanan", to: `/cek-transaksi?orderCode=${encodeURIComponent(order.orderCode)}` },
+];
+
 // ─── Kategori ─────────────────────────────────────────────────────────────────
 const CATEGORIES = [
   { id: "joki-item",   label: "🎮 Joki & Item",    hint: "jasa joki dan item/gift game" },
@@ -119,34 +153,16 @@ const STATIC_CONTENT = {
 Buka halaman Joki Roblox atau Gift Item, lalu pilih paket yang sesuai.
 
 **02 · Isi detail**
-Masukkan username Roblox penerima dan detail target yang diminta. Jangan kirim password, OTP, cookie, atau kode pemulihan akun.
+Gift Item cukup username penerima. Joki perlu username dan password akun, karena admin login untuk mengerjakannya. Kode backup opsional.
 
-**03 · Konfirmasi & bayar**
-Harga dan metode pembayaran dikonfirmasi penjual sebelum transaksi diproses.
+**03 · Bayar**
+Pilih metode pembayaran, lalu bayar dalam 15 menit. Lewat dari itu, pesanan batal otomatis.
 
 **04 · Pantau pesanan**
-Penjual akan memberi konfirmasi dan update progres lewat kanal kontak yang tersedia.
+Kirim nomor pesananmu di chat ini kapan saja untuk cek status.
 
 ---
-⚠️ Penjual tidak perlu password akun Roblox-mu. Jangan bagikan info sensitif kepada siapa pun.`,
-
-  "pembayaran": `**Metode Pembayaran ApengJers**
-
-Pembayaran diproses melalui **Midtrans** dengan pilihan:
-
-- 💰 Transfer Bank (BCA, BNI, BRI, Mandiri)
-- 📱 E-Wallet (GoPay, OVO, DANA, ShopeePay)
-- 🏪 Minimarket (Alfamart, Indomaret)
-- 💳 Kartu Kredit / Debit
-
-**Langkah bayar:**
-1. Pilih produk dan isi form order
-2. Pilih metode pembayaran saat checkout
-3. Selesaikan pembayaran sesuai instruksi
-4. Status pesanan diperbarui otomatis
-
----
-⚠️ Jangan transfer ke rekening pribadi. Semua pembayaran lewat sistem resmi ApengJers.`,
+⚠️ Isi password hanya di form order, jangan lewat chat atau WhatsApp. Berbagi akses akun tidak diizinkan ketentuan Roblox, jadi akun bisa kena sanksi.`,
 
   "faq": `**Pertanyaan yang Sering Ditanyakan**
 
@@ -154,7 +170,7 @@ Pembayaran diproses melalui **Midtrans** dengan pilihan:
 Tergantung paket yang dipilih. Estimasi tertera di halaman produk.
 
 **Apakah akun Roblox saya aman?**
-Ya. Penjual tidak memerlukan password. Proses dilakukan dari akun penjual sendiri.
+Aman di tangan admin kami. Untuk joki, admin login ke akunmu hanya untuk mengerjakan pesananmu. Password dan kode backup disimpan terenkripsi, lalu dihapus saat pesanan selesai atau dibatalkan. Risiko di luar kendali kami: berbagi akses akun tidak diizinkan ketentuan Roblox, jadi akun bisa kena sanksi. Setelah selesai, ganti password dan buat ulang kode backup. Gift Item tidak perlu password.
 
 **Ada garansi tidak?**
 Setiap pesanan memiliki garansi sesuai deskripsi produk yang dipilih.
@@ -168,6 +184,18 @@ Kebijakan refund berlaku jika layanan tidak terpenuhi. Hubungi admin.
 **Perlu buat akun untuk pesan?**
 Tidak wajib, tapi disarankan agar kamu bisa melacak pesanan lebih mudah.`,
 };
+
+// Daftar metode diambil dari server (backend/config/paymentMethods.js), jadi selalu sama dengan checkout.
+async function paymentContent() {
+  try {
+    const { data: methods } = await api.get("/api/midtrans/methods");
+    if (!methods.length) return "Pembayaran sedang tidak tersedia. Coba lagi nanti, ya.";
+    const list = methods.map((method) => `- **${method.name}**: ${method.channels.length > 1 ? method.channels.map((channel) => channel.name).join(", ") : method.detail}`);
+    return `**Metode pembayaran ApengJers**\n\n${list.join("\n")}\n\nPilih metodenya setelah mengisi form order, lalu bayar dalam 15 menit. Status pesanan diperbarui otomatis.\n\nSemua pembayaran lewat Midtrans. Jangan transfer ke rekening pribadi.`;
+  } catch {
+    return "Daftar metode pembayaran belum bisa dimuat. Coba lagi sebentar, ya.";
+  }
+}
 
 // Nav links untuk kategori statis
 const STATIC_NAV = {
@@ -274,11 +302,6 @@ export default function ChatWidget() {
 
   // ── Cek login ─────────────────────────────────────────────────────────────
   const fetchCurrentUser = useCallback(async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setCurrentUser(false);
-      return false;
-    }
     try {
       const { data } = await api.get("/auth/me");
       setCurrentUser(data);
@@ -339,6 +362,50 @@ export default function ChatWidget() {
     setTrackInput("");
   };
 
+  // ── Status pesanan langsung dari data toko ────────────────────────────────
+  const showOrderStatus = async (value) => {
+    const code = value.trim().toUpperCase();
+    setNavLinks(null);
+    setTypingLabel("Mengecek pesanan...");
+    setIsTyping(true);
+    try {
+      let { data: order } = await api.get(`/api/orders/track/${encodeURIComponent(code)}`);
+      if (order.status === "new" && order.paymentStatus === "unpaid") {
+        // Pembayaran bisa baru saja masuk; tanya Midtrans dulu.
+        const synced = await api.get(`/api/midtrans/status/${encodeURIComponent(code)}`).catch(() => null);
+        if (synced) order = { ...order, status: synced.data.status, paymentStatus: synced.data.paymentStatus };
+      }
+      pushMsg("assistant", orderSummary(order));
+      setNavLinks(orderLinks(order));
+    } catch (err) {
+      pushMsg("assistant", err.response?.status === 404
+        ? `Pesanan ${code} tidak ditemukan. Cek lagi nomornya, atau salin dari halaman pesananmu.`
+        : err.response?.data?.message || "Status pesanan belum bisa dicek. Coba lagi sebentar.");
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const showMyOrders = async () => {
+    setNavLinks(null);
+    setTypingLabel(TYPING_LABELS.order);
+    setIsTyping(true);
+    try {
+      const { data } = await api.get("/api/chat/orders");
+      if (data.orders.length) {
+        pushMsg("assistant", `Ini pesanan terakhirmu:\n\n${data.orders.map(orderSummary).join("\n\n")}`);
+        setNavLinks([{ label: "Semua riwayat", to: "/riwayat" }]);
+      } else {
+        pushMsg("assistant", "Belum ada pesanan di akun ini. Kalau kamu pesan tanpa login, kirim nomor pesanannya di sini (diawali AJ-).");
+      }
+    } catch (err) {
+      if (err.response?.status === 401) { setShowLoginModal(true); setActiveCategory(null); }
+      else pushMsg("assistant", err.response?.data?.error || "Gagal mengambil data pesanan.");
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
   // ── Klik kategori ─────────────────────────────────────────────────────────
   const handleCategory = async (cat) => {
     setShowQuickReply(false);
@@ -349,9 +416,11 @@ export default function ChatWidget() {
       setActiveCategory(cat);
       setTypingLabel(TYPING_LABELS[cat.id] || TYPING_LABELS.default);
       setIsTyping(true);
-      await new Promise((r) => setTimeout(r, 350));
+      const content = cat.id === "pembayaran"
+        ? await paymentContent()
+        : await new Promise((resolve) => setTimeout(() => resolve(STATIC_CONTENT[cat.id]), 350));
       setIsTyping(false);
-      pushMsg("assistant", STATIC_CONTENT[cat.id]);
+      pushMsg("assistant", content);
       setShowQuickReply(true);
       if (STATIC_NAV[cat.id]) setNavLinks(STATIC_NAV[cat.id]);
       return;
@@ -361,32 +430,14 @@ export default function ChatWidget() {
     if (cat.trackOrder) {
       setActiveCategory(cat);
       setTrackMode(true);
-      pushMsg("assistant", "Masukkan kode order kamu (contoh: `ORD-XXXXXXXXXX`) untuk melihat status pesanan.");
+      pushMsg("assistant", "Masukkan kode order kamu (contoh: AJ-7K3MP9QX2R) untuk melihat status pesanan.");
       return;
     }
     if (cat.requiresAuth) {
       const user = await fetchCurrentUser();
       if (!user) { setShowLoginModal(true); return; }
 
-      setActiveCategory(cat);
-      setTypingLabel(TYPING_LABELS.order);
-      setIsTyping(true);
-      try {
-        const { data } = await api.get("/api/chat/orders");
-        if (!data.found) {
-          pushMsg("assistant", data.message || "Belum ada pesanan untuk akun ini.");
-        } else {
-          const lines = data.orders.map((o, i) =>
-            `**${i + 1}. ${o.product}**\n📋 \`${o.orderId}\`\n${o.statusLabel} · ${o.harga}\n📅 ${o.createdAt}`
-          );
-          pushMsg("assistant", `Ini pesanan terakhir kamu:\n\n${lines.join("\n\n---\n\n")}`);
-        }
-      } catch (err) {
-        if (err.response?.status === 401) { setShowLoginModal(true); setActiveCategory(null); }
-        else pushMsg("assistant", err.response?.data?.error || "Gagal mengambil data pesanan.");
-      } finally {
-        setIsTyping(false);
-      }
+      await showMyOrders();
       return;
     }
 
@@ -401,49 +452,9 @@ export default function ChatWidget() {
     const code = trackInput.trim();
     if (!code || isTyping) return;
 
-    pushMsg("user", `Track order: ${code}`);
+    pushMsg("user", code);
     setTrackInput("");
-    setTypingLabel("Mengambil status pesanan...");
-    setIsTyping(true);
-
-    try {
-      const { data } = await api.get(`/api/orders/track/${code}`);
-      const o = data;
-
-      const statusMap = {
-        new:        "🆕 Baru masuk",
-        confirmed:  "✅ Dikonfirmasi",
-        processing: "⚙️ Sedang diproses",
-        completed:  "🎉 Selesai",
-        cancelled:  "❌ Dibatalkan",
-      };
-      const payMap = {
-        unpaid:   "⏳ Belum dibayar",
-        paid:     "✅ Sudah dibayar",
-        refunded: "↩️ Direfund",
-      };
-
-      pushMsg("assistant",
-        `**Detail Order ${o.orderCode}**\n\n` +
-        `📦 Produk: ${o.productName}\n` +
-        `🎮 Game: ${o.gameName || "-"}\n` +
-        `📊 Status: ${statusMap[o.status] || o.status}\n` +
-        `💳 Pembayaran: ${payMap[o.paymentStatus] || o.paymentStatus}\n` +
-        `💰 Total: Rp${o.totalPrice?.toLocaleString("id-ID")}\n` +
-        `📅 Tanggal: ${new Date(o.createdAt).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}`
-      );
-    } catch (err) {
-      if (err.response?.status === 404) {
-        pushMsg("assistant", `Order dengan kode **${code}** tidak ditemukan. Pastikan kode sudah benar dan order milik akun kamu.`);
-      } else if (err.response?.status === 401) {
-        pushMsg("assistant", "Sesi login habis. Silakan login ulang.");
-        setShowLoginModal(true);
-      } else {
-        pushMsg("assistant", "Gagal mengambil data order. Coba lagi.");
-      }
-    } finally {
-      setIsTyping(false);
-    }
+    await showOrderStatus(code);
   };
 
   // ── Kirim chat ke LLM ─────────────────────────────────────────────────────
@@ -453,6 +464,22 @@ export default function ChatWidget() {
 
     setShowQuickReply(false);
     setNavLinks(null);
+
+    const orderCode = text.match(ORDER_CODE_PATTERN)?.[0];
+    if (orderCode) {
+      pushMsg("user", text);
+      setInput("");
+      await showOrderStatus(orderCode);
+      return;
+    }
+    if (isOrderCheck(text)) {
+      pushMsg("user", text);
+      setInput("");
+      const user = await fetchCurrentUser();
+      if (user) await showMyOrders();
+      else pushMsg("assistant", "Bisa! Kirim nomor pesananmu di sini (diawali AJ-), nanti aku cek statusnya.\n\nKalau kamu pesan pakai akun, login dulu lalu ketik \"cek pesanan saya\".");
+      return;
+    }
 
     // Cek apakah user mau langsung order
     if (detectOrderTrigger(text)) {
@@ -603,7 +630,6 @@ export default function ChatWidget() {
   };
 
   const showCategories = messages.length <= 1 && !activeCategory;
-  const isOrderMode    = activeCategory?.requiresAuth;
   const quickReplies   = showQuickReply ? (QUICK_REPLIES[activeCategory?.id] || []) : [];
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -709,7 +735,7 @@ export default function ChatWidget() {
             </div>
 
             {/* Input */}
-            {!isOrderMode && !trackMode && (
+            {!trackMode && (
               <form className="chat-composer"
                 onSubmit={(e) => { e.preventDefault(); sendMessage(); }}>
                 <label className="sr-only" htmlFor="chat-message">Tulis pesan</label>

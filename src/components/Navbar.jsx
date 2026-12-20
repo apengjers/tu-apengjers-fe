@@ -31,11 +31,8 @@ function Navbar() {
   const [searchParams, setSearchParams] = useSearchParams();
   const resetToken = searchParams.get("reset");
 
-  // Baca status login dari token yang tersimpan
+  // Cookie autentikasi HttpOnly tidak dapat dibaca JavaScript; minta status ke server.
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) return undefined;
-
     let isActive = true;
     api
       .get("/auth/me")
@@ -43,8 +40,7 @@ function Navbar() {
         if (isActive) setUser(data);
       })
       .catch((error) => {
-        // Token kedaluwarsa/tidak valid -> bersihkan. Error jaringan: biarkan token.
-        if (error.response?.status === 401) localStorage.removeItem("token");
+        if (error.response?.status !== 401) console.error("Gagal memeriksa sesi login:", error);
       });
 
     return () => {
@@ -52,8 +48,12 @@ function Navbar() {
     };
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
+  const handleLogout = async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch (error) {
+      console.error("Gagal mengakhiri sesi di server:", error);
+    }
     setUser(null);
     setIsMobileMenuOpen(false);
     window.location.href = "/";

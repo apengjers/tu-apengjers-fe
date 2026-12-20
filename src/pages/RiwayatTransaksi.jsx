@@ -77,7 +77,7 @@ function OrderCard({ order }) {
         <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3">
           <DetailRow label="Harga satuan" value={money(order.unitPrice)} />
           <DetailRow label="Jumlah" value={String(order.quantity)} />
-          <DetailRow label="Pembayaran" value={order.paymentStatus === "paid" ? "Lunas" : order.paymentStatus === "refunded" ? "Dikembalikan" : "Belum dibayar"} />
+          <DetailRow label="Pembayaran" value={order.paymentStatus === "refund_required" ? "Refund sedang diproses admin" : order.paymentStatus === "paid" ? "Lunas" : order.paymentStatus === "refunded" ? "Dikembalikan" : "Belum dibayar"} />
           <DetailRow label="Username Roblox" value={order.robloxUsername} />
           <DetailRow label="Display name" value={order.displayName} />
           <DetailRow label="Penerima gift" value={order.recipientUsername} />
@@ -98,14 +98,9 @@ export default function RiwayatTransaksi() {
   const [counts, setCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [needLogin, setNeedLogin] = useState(!localStorage.getItem("token"));
+  const [needLogin, setNeedLogin] = useState(false);
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
-      setNeedLogin(true);
-      setLoading(false);
-      return undefined;
-    }
     let active = true;
     setLoading(true);
     setError("");
@@ -128,7 +123,6 @@ export default function RiwayatTransaksi() {
   }, [tab, page]);
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) return undefined;
     let active = true;
     api
       .get("/api/orders/mine/counts")

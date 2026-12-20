@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import flowbiteReact from "flowbite-react/plugin/vite";
 
 const frontendDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -13,7 +12,7 @@ export default defineConfig(({ mode }) => {
   const apiTarget = backendEnv.API_PROXY_TARGET || 'http://localhost:3001'
 
   return {
-    plugins: [react(), tailwindcss(), flowbiteReact()],
+    plugins: [react(), tailwindcss()],
     server: {
       host: '0.0.0.0',
       allowedHosts: ['.ngrok-free.app'],

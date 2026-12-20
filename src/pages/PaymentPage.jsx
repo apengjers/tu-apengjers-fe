@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { FiArrowLeft, FiCopy, FiExternalLink, FiRefreshCw, FiShield } from "react-icons/fi";
 import api from "../lib/api";
 
-const channelNames = { other_qris: "QRIS", bca_va: "VA BCA", echannel: "Mandiri Bill Payment", bni_va: "VA BNI", bri_va: "VA BRI", permata_va: "VA Permata", gopay: "GoPay", shopeepay: "ShopeePay" };
 const money = (value) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-800 disabled:cursor-wait disabled:opacity-60";
 
@@ -93,7 +92,7 @@ export default function PaymentPage() {
   const expires = payment?.expiresAt ? Date.parse(payment.expiresAt) : NaN;
   const seconds = Number.isFinite(expires) ? Math.max(0, Math.ceil((expires - now) / 1000)) : null;
   const remaining = seconds === null ? "Mengikuti batas waktu penyedia pembayaran" : seconds === 0 ? "Waktu pembayaran habis. Memeriksa status penyedia…" : `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-  const method = channelNames[order?.paymentChannel] || payment?.paymentType || "Pembayaran";
+  const method = order?.paymentChannelName || payment?.paymentType || "Pembayaran";
   const numbers = [
     ...(payment?.vaNumbers || []).map(({ bank, number }) => ({ label: `Virtual Account ${bank.toUpperCase()}`, value: number })),
     ...(payment?.permataVaNumber ? [{ label: "Virtual Account Permata", value: payment.permataVaNumber }] : []),
@@ -102,17 +101,17 @@ export default function PaymentPage() {
   ];
 
   return <>
-    <Helmet><title>Pembayaran | ApengJers</title><meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="no-referrer" /></Helmet>
+    <Helmet><title>Pembayaran | APENGJERS</title><meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="no-referrer" /></Helmet>
     <main className="mx-auto max-w-6xl px-4 py-10 text-left text-slate-900 sm:px-6">
       <Link to={trackingUrl} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-blue-900 hover:underline"><FiArrowLeft aria-hidden="true" /> Cek pesanan</Link>
       <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Selesaikan pembayaran</h1>
-      <p className="mt-2 text-base text-slate-600">Bayar pesanan ApengJers kamu. Konfirmasi pembayaran dilakukan otomatis.</p>
+      <p className="mt-2 text-base text-slate-600">Bayar dalam 15 menit sejak pesanan dibuat. Lewat dari itu, pesanan batal otomatis.</p>
       {loading && <section aria-busy="true" aria-label="Memuat pembayaran" className="mt-6 rounded-[20px] bg-white p-6"><h2 className="font-semibold">Menyiapkan pembayaran…</h2><p role="status" className="mt-3 text-sm text-slate-600">Mohon tunggu, jangan tutup halaman ini.</p><div className="mt-6 h-40 rounded-xl bg-slate-100" /></section>}
       {error && <section className="mt-6 rounded-[20px] bg-white p-6"><h2 className="font-semibold">Pembayaran belum tersedia</h2><p role="alert" className="mt-3 text-sm leading-6 text-rose-800">{error}</p><button type="button" onClick={() => window.location.reload()} className={`${button} mt-5 bg-blue-900 text-white hover:bg-blue-800`}>Coba lagi</button></section>}
       {order && <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* At max width: 1104px content = 720px payment + 24px gap + 360px summary. */}
         <section className="min-w-0 rounded-[20px] bg-white p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{method}</h2><span className={`rounded-full px-3 py-1 text-sm ${order.paymentStatus === "paid" ? "bg-emerald-50 text-emerald-900" : active ? "bg-blue-50 text-blue-900" : "bg-slate-100 text-slate-700"}`}>{order.paymentStatus === "paid" ? "Pembayaran diterima" : active ? "Menunggu pembayaran" : order.paymentStatus === "refunded" ? "Dana dikembalikan" : order.status === "cancelled" ? "Pesanan dibatalkan" : "Lihat status pesanan"}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">{method}</h2><span className={`rounded-full px-3 py-1 text-sm ${order.paymentStatus === "paid" ? "bg-emerald-50 text-emerald-900" : order.paymentStatus === "refund_required" ? "bg-rose-50 text-rose-900" : active ? "bg-blue-50 text-blue-900" : "bg-slate-100 text-slate-700"}`}>{order.paymentStatus === "refund_required" ? "Refund perlu diproses" : order.paymentStatus === "paid" ? "Pembayaran diterima" : active ? "Menunggu pembayaran" : order.paymentStatus === "refunded" ? "Dana dikembalikan" : order.status === "cancelled" ? "Pesanan dibatalkan" : "Lihat status pesanan"}</span></div>
           {active && payment && <>
             <p className="mt-6 text-sm text-slate-600">Total pembayaran</p>
             <p className="mt-1 text-3xl font-bold tabular-nums">{money(order.totalPrice)}</p>
@@ -126,12 +125,12 @@ export default function PaymentPage() {
             </>}
             <button type="button" disabled={checking} onClick={() => checkStatus(true)} className={`${button} mt-6 w-full ${payment.deeplinkUrl && seconds !== 0 ? "bg-slate-100 text-slate-900 hover:bg-slate-200" : "bg-blue-900 text-white hover:bg-blue-800"}`}><FiRefreshCw aria-hidden="true" />{checking ? "Memeriksa…" : "Cek status pembayaran"}</button>
           </>}
-          {!active && <p className="mt-6 text-sm leading-6 text-slate-600">{order.paymentStatus === "paid" ? "Pembayaran terverifikasi. Mengarahkan ke status pesanan…" : "Pesanan ini tidak menerima pembayaran baru. Lihat status pesanan atau hubungi admin jika saldo sudah terpotong."}</p>}
+          {!active && <p className="mt-6 text-sm leading-6 text-slate-600">{order.paymentStatus === "refund_required" ? "Pesanan dibatalkan dan pembayaranmu sudah kami terima. Pengembalian dana sedang ditangani admin. Hubungi admin dan sertakan ID order." : order.paymentStatus === "paid" ? "Pembayaran terverifikasi. Mengarahkan ke status pesanan…" : "Pesanan ini tidak menerima pembayaran baru. Lihat status pesanan atau hubungi admin jika saldo sudah terpotong."}</p>}
           {notice && <p role="status" className="mt-4 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">{notice}</p>}
         </section>
         <aside className="min-w-0 space-y-6">
           <section className="rounded-[20px] bg-white p-6"><h2 className="text-lg font-semibold">Pesananmu</h2><p className="mt-4 font-semibold">{order.productName}</p>{order.gameName && <p className="mt-1 text-sm text-slate-600">{order.gameName}</p>}<dl className="mt-5 space-y-4 text-sm"><div><dt className="text-slate-600">ID order</dt><dd className="mt-1 break-all font-semibold">{order.orderCode}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-600">Jumlah</dt><dd className="tabular-nums">{order.quantity}</dd></div><div className="flex justify-between gap-4"><dt className="text-slate-600">Total</dt><dd className="font-bold tabular-nums">{money(order.totalPrice)}</dd></div></dl><Link to={trackingUrl} className={`${button} mt-6 w-full bg-slate-100 text-slate-900 hover:bg-slate-200`}>Lacak pesanan</Link></section>
-          <section className="px-1"><h2 className="flex items-center gap-2 text-sm font-semibold"><FiShield aria-hidden="true" /> Pembayaran aman</h2><p className="mt-3 text-sm leading-6 text-slate-600">Pembayaran diproses melalui Midtrans. ApengJers tidak meminta PIN, password, atau OTP. Jangan bagikan tautan pembayaran dan ID order kamu.</p></section>
+          <section className="px-1"><h2 className="flex items-center gap-2 text-sm font-semibold"><FiShield aria-hidden="true" /> Pembayaran aman</h2><p className="mt-3 text-sm leading-6 text-slate-600">Pembayaran diproses melalui Midtrans. ApengJers tidak meminta PIN, password, atau OTP untuk pembayaran. Jangan bagikan tautan pembayaran dan ID order kamu.</p></section>
         </aside>
       </div>}
     </main>

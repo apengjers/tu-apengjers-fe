@@ -18,6 +18,7 @@ export const HISTORY_TABS = [
 
 export function statusInfo(order) {
   const { status, paymentStatus } = order;
+  if (paymentStatus === "refund_required") return { label: "Refund diproses", tone: "bg-rose-100 text-rose-800" };
   if (status === "cancelled") return { label: "Dibatalkan", tone: "bg-slate-100 text-slate-600" };
   if (status === "completed") return { label: "Selesai", tone: "bg-emerald-100 text-emerald-800" };
   if (paymentStatus === "refunded") return { label: "Dana dikembalikan", tone: "bg-slate-100 text-slate-600" };

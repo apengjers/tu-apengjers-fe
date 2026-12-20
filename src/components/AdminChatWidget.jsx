@@ -142,7 +142,12 @@ export default function AdminChatWidget() {
     setIsTyping(true);
 
     try {
-      const { data } = await api.get(`/api/orders/${code.startsWith("AJ-") ? "" : ""}mine/${code}`);
+      const { data: found } = await api.get("/api/orders", { params: { tab: "semua", search: code } });
+      const data = found.orders.find((order) => order.orderCode === code) || found.orders[0];
+      if (!data) {
+        pushMsg("assistant", `Order ${code} tidak ditemukan.`);
+        return;
+      }
       pushMsg("assistant",
         `**Order ${data.orderCode}**\n\n` +
         `📦 ${data.productName} × ${data.quantity}\n` +

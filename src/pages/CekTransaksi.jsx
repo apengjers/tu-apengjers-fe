@@ -59,7 +59,7 @@ export default function CekTransaksi() {
 
   return (
     <>
-      <Helmet><title>Cek Pesanan | ApengJers</title><meta name="robots" content="noindex, nofollow" /></Helmet>
+      <Helmet><title>Cek Pesanan | APENGJERS</title><meta name="robots" content="noindex, nofollow" /></Helmet>
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-10 text-left sm:px-6 sm:pt-14">
         <motion.header initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.5 }} className="max-w-3xl">
           <span className="inline-flex rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-blue-800">Pelacakan pesanan</span>
@@ -79,6 +79,7 @@ export default function CekTransaksi() {
 
             {errorMessage && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs leading-5 text-rose-800">{errorMessage}</p>}
             {order && returnedFromPayment && order.paymentStatus === "paid" && <p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">Pembayaran berhasil! Pesananmu sudah kami terima dan akan segera diproses.</p>}
+            {order && order.paymentStatus === "refund_required" && <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-6 text-rose-900">Pesanan dibatalkan dan pembayaranmu sudah kami terima. Admin sedang mengurus pengembalian dana. Hubungi admin melalui WhatsApp dan sertakan ID order ini.</p>}
             {order && returnedFromPayment && order.paymentStatus === "unpaid" && order.status === "new" && <p role="status" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">Pembayaranmu belum terverifikasi. Kalau sudah membayar, tunggu sebentar lalu klik "Cek order" lagi. Kalau belum, kamu bisa lanjut bayar di bawah.</p>}
             {order && <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700">{order.jenis === "gift" ? "GIFT ITEM" : "JOKI ROBLOX"}</p><h2 className="mt-1 text-lg font-black text-slate-900">{order.orderCode}</h2></div><span className="rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-blue-900">{statusLabels[order.status] || order.status}</span></div>
@@ -86,7 +87,7 @@ export default function CekTransaksi() {
 
               {order.status === "new" && order.paymentStatus === "unpaid" && <button type="button" onClick={handlePay} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-400"><FiCreditCard aria-hidden="true" /> Bayar sekarang</button>}
               {order.status === "cancelled" && <p className="mt-4 rounded-xl bg-white p-3 text-xs font-semibold text-slate-600">Order ini dibatalkan (misalnya karena pembayaran tidak selesai tepat waktu). Hubungi admin jika kamu perlu bantuan.</p>}
-              <div className="mt-4 grid gap-3 border-t border-blue-100 pt-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold text-slate-500">Total order</p><p className="mt-1 text-sm font-extrabold text-slate-900">{money(order.totalPrice)}</p>{order.discountAmount > 0 && <p className="mt-1 text-[10px] font-semibold text-emerald-700">Promo {order.voucherCode}: −{money(order.discountAmount)}</p>}</div><div><p className="text-[10px] font-bold text-slate-500">Pembayaran</p><p className="mt-1 text-sm font-extrabold text-slate-900">{order.paymentStatus === "paid" ? "Lunas" : order.paymentStatus === "refunded" ? "Dikembalikan" : order.status === "cancelled" ? "Tidak dibayar" : "Belum dibayar"}</p></div></div>
+              <div className="mt-4 grid gap-3 border-t border-blue-100 pt-4 sm:grid-cols-2"><div><p className="text-[10px] font-bold text-slate-500">Total order</p><p className="mt-1 text-sm font-extrabold text-slate-900">{money(order.totalPrice)}</p>{order.discountAmount > 0 && <p className="mt-1 text-[10px] font-semibold text-emerald-700">Promo {order.voucherCode}: −{money(order.discountAmount)}</p>}</div><div><p className="text-[10px] font-bold text-slate-500">Pembayaran</p><p className="mt-1 text-sm font-extrabold text-slate-900">{order.paymentStatus === "refund_required" ? "Refund perlu diproses" : order.paymentStatus === "paid" ? "Lunas" : order.paymentStatus === "refunded" ? "Dikembalikan" : order.status === "cancelled" ? "Tidak dibayar" : "Belum dibayar"}</p></div></div>
             </div>}
             <Link to="/cara-order" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-800 hover:text-orange-600">Lihat panduan order <FiArrowRight aria-hidden="true" /></Link>
           </motion.section>
@@ -100,7 +101,7 @@ export default function CekTransaksi() {
           </motion.aside>
         </div>
 
-        <aside className="mt-6 flex gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4"><FiShield className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" aria-hidden="true" /><p className="text-xs leading-5 text-blue-950/80">Jangan kirim password, OTP, cookie, atau kode pemulihan saat berkoordinasi mengenai pesanan.</p></aside>
+        <aside className="mt-6 flex gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4"><FiShield className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" aria-hidden="true" /><p className="text-xs leading-5 text-blue-950/80">Admin tidak akan meminta password, OTP, atau kode backup lewat chat. Untuk joki, data itu hanya diisi di form order.</p></aside>
       </main>
     </>
   );

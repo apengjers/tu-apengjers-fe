@@ -22,7 +22,7 @@ export default function AdminProduct() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isGameFormOpen, setIsGameFormOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
-  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [orderTab, setOrderTab] = useState("perlu-diproses");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [accessState, setAccessState] = useState("checking");
@@ -30,12 +30,6 @@ export default function AdminProduct() {
 
   useEffect(() => {
     let isActive = true;
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      setAccessState("signed-out");
-      return () => { isActive = false; };
-    }
 
     api.get("/auth/me")
       .then(({ data }) => {
@@ -44,7 +38,6 @@ export default function AdminProduct() {
       .catch((error) => {
         if (!isActive) return;
         if (error.response?.status === 401) {
-          localStorage.removeItem("token");
           setAccessState("signed-out");
         } else {
           setAccessState("error");
@@ -155,7 +148,7 @@ export default function AdminProduct() {
     const isSignedOut = accessState === "signed-out";
     return (
       <>
-        <Helmet><title>Akses Penjual | ApengJers</title></Helmet>
+        <Helmet><title>Akses Penjual | APENGJERS</title></Helmet>
         <main className="mx-auto flex min-h-[65vh] max-w-3xl items-center px-4 py-12 sm:px-6">
           <section className="w-full rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-10">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-800"><FiLock className="h-6 w-6" aria-hidden="true" /></span>
@@ -165,7 +158,7 @@ export default function AdminProduct() {
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {isSignedOut && <button type="button" onClick={() => setIsLoginOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800"><FiLogIn aria-hidden="true" /> Masuk</button>}
-              {accessState === "forbidden" && <button type="button" onClick={() => { localStorage.removeItem("token"); setAccessState("signed-out"); }} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Ganti akun</button>}
+              {accessState === "forbidden" && <button type="button" onClick={async () => { try { await api.post("/auth/logout"); window.location.reload(); } catch { setAccessState("error"); } }} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Ganti akun</button>}
               {accessState === "error" && <button type="button" onClick={() => window.location.reload()} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Coba lagi</button>}
             </div>
           </section>
@@ -177,7 +170,7 @@ export default function AdminProduct() {
 
   return (
     <>
-      <Helmet><title>Admin Dashboard | ApengJers</title></Helmet>
+      <Helmet><title>Admin Dashboard | APENGJERS</title></Helmet>
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-8 text-left sm:px-6 sm:pt-10">
         <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
@@ -231,7 +224,7 @@ export default function AdminProduct() {
               key={tab.id}
               type="button"
               aria-current={activeTab === tab.id ? "page" : undefined}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => { if (activeTab !== tab.id) setOrderTab("perlu-diproses"); setActiveTab(tab.id); }}
               className={`shrink-0 border-b-2 px-4 py-3 text-sm font-bold ${
                 activeTab === tab.id ? "border-blue-900 text-blue-900" : "border-transparent text-slate-500 hover:text-slate-800"
               }`}
@@ -241,8 +234,8 @@ export default function AdminProduct() {
           ))}
         </nav>
 
-        {activeTab === "overview" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-6"><AdminOverview products={products} games={games} onNavigate={(tab, filter = "all") => { setOrderStatusFilter(filter); setActiveTab(tab); }} /></section>
-          : activeTab === "orders" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><OrdersAdminPanel initialStatus={orderStatusFilter} /></section>
+        {activeTab === "overview" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-6"><AdminOverview products={products} games={games} onNavigate={(tab, nextOrderTab = "perlu-diproses") => { setOrderTab(nextOrderTab); setActiveTab(tab); }} /></section>
+          : activeTab === "orders" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><OrdersAdminPanel initialTab={orderTab} /></section>
           : activeTab === "carousel" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><CarouselAdminPanel /></section>
           : activeTab === "notifications" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><NotificationsAdminPanel /></section>
           : activeTab === "hotGames" ? <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><HotGamesAdminPanel /></section>

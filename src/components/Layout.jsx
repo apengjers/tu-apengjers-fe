@@ -1,10 +1,10 @@
 // src/components/Layout.jsx
-import { useLayoutEffect, useRef, useState, useEffect } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import ChatWidget from "./ChatWidget";
 import api from "../lib/api";
+const ChatWidget = lazy(() => import("./ChatWidget"));
 
 export default function Layout() {
   const location = useLocation();
@@ -14,8 +14,6 @@ export default function Layout() {
 
   // Cek role user — kalau admin, sembunyikan chatbot user
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) { setIsAdmin(false); return; }
     api.get("/auth/me")
       .then(({ data }) => setIsAdmin(data?.role === "admin"))
       .catch(() => setIsAdmin(false));
@@ -88,7 +86,7 @@ export default function Layout() {
       <Navbar />
       <div ref={pageContentRef} className="flex-1 pt-20"><Outlet /></div>
       <Footer />
-      {!isAdmin && <ChatWidget />}
+      {!isAdmin && <Suspense fallback={null}><ChatWidget /></Suspense>}
     </div>
   );
 }

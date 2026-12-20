@@ -39,7 +39,6 @@ Nilai default proxy adalah `http://localhost:3001` jika variabel tersebut tidak 
 | `/gift-item` | Halaman Gift Item |
 | `/cara-order` | Panduan cara order |
 | `/cek-transaksi` | Cek status transaksi |
-| `/product/:id` | Detail produk |
 | `/adminproduct` | Panel admin produk (perlu login admin) |
 
 ---

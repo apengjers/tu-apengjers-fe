@@ -1,27 +1,38 @@
 import './App.css';
+import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Layout from './components/Layout';
 import ScrollToTop from './components/ScrollToTop';
-import HomeSections from './components/HomeSections';
-import ProductDetail from './pages/ProductDetail';
-import NotFound from './components/NotFound';
-import GamePage from './pages/GamePage';
-import EwalletPage from './pages/EwalletPage';
-import PulsaPage from './pages/PulsaPage';
-import AplikasiPage from './pages/AplikasiPage';
-import CekTransaksi from './pages/CekTransaksi';
-import PaymentPage from './pages/PaymentPage';
-import AdminProduct from './pages/AdminProduct';
-import JokiRobloxPage from './pages/JokiRobloxPage';
-import GiftItemPage from './pages/GiftItemPage';
-import OrderFormPage from './pages/OrderFormPage';
-import CaraOrderPage from './pages/CaraOrderPage';
-import RiwayatTransaksi from './pages/RiwayatTransaksi';
-import ProfilePage from './pages/ProfilPage';
+const HomeSections = lazy(() => import('./components/HomeSections'));
+const NotFound = lazy(() => import('./components/NotFound'));
+const CekTransaksi = lazy(() => import('./pages/CekTransaksi'));
+const PaymentPage = lazy(() => import('./pages/PaymentPage'));
+const AdminProduct = lazy(() => import('./pages/AdminProduct'));
+const JokiRobloxPage = lazy(() => import('./pages/JokiRobloxPage'));
+const GiftItemPage = lazy(() => import('./pages/GiftItemPage'));
+const OrderFormPage = lazy(() => import('./pages/OrderFormPage'));
+const CaraOrderPage = lazy(() => import('./pages/CaraOrderPage'));
+const RiwayatTransaksi = lazy(() => import('./pages/RiwayatTransaksi'));
+const ProfilePage = lazy(() => import('./pages/ProfilPage'));
+
+function PageLoading() {
+  return (
+    <main className="mx-auto flex min-h-[50vh] max-w-7xl items-center justify-center px-4 py-12" aria-live="polite">
+      <div className="flex items-center gap-3 text-sm font-semibold text-slate-500">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-800" aria-hidden="true" />
+        Memuat halaman…
+      </div>
+    </main>
+  );
+}
+
+function LazyPage({ component: Component, ...props }) {
+  return <Suspense fallback={<PageLoading />}><Component {...props} /></Suspense>;
+}
 
 
 function HomePage() {
-  return <HomeSections />;
+  return <Suspense fallback={<PageLoading />}><HomeSections /></Suspense>;
 }
 
 function App() {
@@ -31,31 +42,20 @@ function App() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
-          <Route path="product/:productId" element={<ProductDetail />} />
-          <Route path="game" element={<GamePage />} />
-          <Route path="ewallet" element={<EwalletPage />} />
-          <Route path="pulsa" element={<PulsaPage />} /> 
-          <Route path="aplikasi" element={<AplikasiPage />} /> 
-          <Route
-            path="joki-roblox"
-            element={<JokiRobloxPage />}
-          />
-          <Route path="joki-roblox/:gameSlug" element={<JokiRobloxPage />} />
-          <Route
-            path="gift-item"
-            element={<GiftItemPage />}
-          />
-          <Route path="gift-item/:gameSlug" element={<GiftItemPage />} />
-          <Route path="pesan/joki-roblox" element={<OrderFormPage orderType="joki" />} />
-          <Route path="pesan/gift-item" element={<OrderFormPage orderType="gift" />} />
-          <Route path="cara-order" element={<CaraOrderPage />} />
-          <Route path="riwayat" element={<RiwayatTransaksi />} />
-          <Route path="profil" element={<ProfilePage />} />
-          <Route path="admin" element={<AdminProduct />} />
-          <Route path="*" element={<NotFound />} />
-          <Route path="cek-transaksi" element={<CekTransaksi />} />
-          <Route path="pembayaran/:orderCode" element={<PaymentPage />} />
-          <Route path="adminproduct" element={<AdminProduct />} />
+          <Route path="joki-roblox" element={<LazyPage component={JokiRobloxPage} />} />
+          <Route path="joki-roblox/:gameSlug" element={<LazyPage component={JokiRobloxPage} />} />
+          <Route path="gift-item" element={<LazyPage component={GiftItemPage} />} />
+          <Route path="gift-item/:gameSlug" element={<LazyPage component={GiftItemPage} />} />
+          <Route path="pesan/joki-roblox" element={<LazyPage component={OrderFormPage} orderType="joki" />} />
+          <Route path="pesan/gift-item" element={<LazyPage component={OrderFormPage} orderType="gift" />} />
+          <Route path="cara-order" element={<LazyPage component={CaraOrderPage} />} />
+          <Route path="riwayat" element={<LazyPage component={RiwayatTransaksi} />} />
+          <Route path="profil" element={<LazyPage component={ProfilePage} />} />
+          <Route path="admin" element={<LazyPage component={AdminProduct} />} />
+          <Route path="*" element={<LazyPage component={NotFound} />} />
+          <Route path="cek-transaksi" element={<LazyPage component={CekTransaksi} />} />
+          <Route path="pembayaran/:orderCode" element={<LazyPage component={PaymentPage} />} />
+          <Route path="adminproduct" element={<LazyPage component={AdminProduct} />} />
         </Route>
       </Routes>
     </Router>

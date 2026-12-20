@@ -66,14 +66,14 @@ function JokiGameCatalog({ games }) {
 
   return (
     <>
-      <Helmet><title>Joki Roblox | ApengJers</title><meta name="description" content="Pilih game untuk melihat produk joki Roblox yang tersedia." /></Helmet>
+      <Helmet><title>Joki Roblox | APENGJERS</title><meta name="description" content="Pilih game untuk melihat produk joki Roblox yang tersedia." /></Helmet>
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-7 text-left sm:px-6 sm:pt-10 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs font-semibold text-slate-500"><Link to="/" className="hover:text-blue-800">Beranda</Link><span aria-hidden="true">/</span><span className="text-slate-800">Joki Roblox</span></nav>
         <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#101d31] px-6 py-8 text-white sm:px-10 sm:py-11">
           <div className="absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-blue-500/25 blur-3xl" />
           <div className="grid gap-7 lg:grid-cols-[1fr_auto] lg:items-center">
             <div className="max-w-3xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-[10px] font-extrabold tracking-[0.16em] text-blue-100"><FiZap className="text-orange-300" aria-hidden="true" /> LAYANAN JOKI</span><h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Pilih game</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Lihat produk dan harga joki yang tersedia untuk game pilihanmu.</p></div>
-            <div className="flex max-w-sm items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4"><FiShield className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" /><p className="text-xs leading-5 text-slate-300">Jangan berikan password, OTP, atau kode pemulihan akun.</p></div>
+            <div className="flex max-w-sm items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4"><FiShield className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" /><p className="text-xs leading-5 text-slate-300">Admin login ke akunmu untuk mengerjakan joki. Isi password hanya di form order, jangan lewat chat.</p></div>
           </div>
         </section>
         <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -103,7 +103,7 @@ function JokiGamePage({ game }) {
 
   return (
     <>
-      <Helmet><title>Joki {game.name} | ApengJers</title><meta name="description" content={`Pilih produk joki ${game.name} yang tersedia.`} /></Helmet>
+      <Helmet><title>Joki {game.name} | APENGJERS</title><meta name="description" content={`Pilih produk joki ${game.name} yang tersedia.`} /></Helmet>
       <main className="mx-auto max-w-7xl px-4 pb-16 pt-7 text-left sm:px-6 sm:pt-10">
         <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs font-semibold text-slate-500"><Link to="/" className="hover:text-blue-800">Beranda</Link><span aria-hidden="true">/</span><Link to="/joki-roblox" className="hover:text-blue-800">Joki Roblox</Link><span aria-hidden="true">/</span><span className="text-slate-800">{game.name}</span></nav>
         <section className={`relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br ${game.color} px-6 py-8 text-white sm:px-10 sm:py-11`}>{game.image && <img src={game.image} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" />}<div className="absolute inset-0 -z-10 bg-slate-950/45" /><span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold tracking-[0.16em]">JOKI ROBLOX</span><h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{game.name}</h1><p className="mt-2 text-sm text-white/85">Pilih produk joki yang kamu butuhkan.</p></section>

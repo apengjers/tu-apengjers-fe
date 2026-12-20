@@ -35,8 +35,8 @@ export default function CarouselSlideForm({ initialData, onSuccess, onCancel }) 
       event.target.value = "";
       return;
     }
-    if (selected.size > 15 * 1024 * 1024) {
-      setErrorMessage("Ukuran gambar maksimal 15 MB.");
+    if (selected.size > 10 * 1024 * 1024) {
+      setErrorMessage("Ukuran gambar maksimal 10 MB.");
       event.target.value = "";
       return;
     }
@@ -80,7 +80,7 @@ export default function CarouselSlideForm({ initialData, onSuccess, onCancel }) 
         <div className="sm:col-span-2"><label htmlFor="slideDescription" className={labelClass}>Deskripsi singkat</label><textarea id="slideDescription" name="description" value={formData.description} onChange={updateField} rows={3} maxLength={240} className={`${inputClass} resize-y`} /></div>
         <div><label htmlFor="slideHref" className={labelClass}>Tautan tombol (opsional)</label><input id="slideHref" name="href" value={formData.href} onChange={updateField} placeholder="/gift-item" className={inputClass} /></div>
         <div><label htmlFor="slideOrder" className={labelClass}>Urutan tampil</label><input id="slideOrder" name="sortOrder" type="number" min="0" step="1" value={formData.sortOrder} onChange={updateField} className={inputClass} /></div>
-        <div className="sm:col-span-2"><label htmlFor="slideImage" className={labelClass}>Gambar carousel {initialData ? "(pilih jika ingin mengganti)" : <span className="text-rose-500">*</span>}</label><input id="slideImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFile} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-800" /><p className="mt-1.5 text-[11px] text-slate-500">JPG, PNG, WebP, atau GIF · maksimal 15 MB. Disarankan banner landscape rasio 16:9, minimal 1200 × 675 px (ideal 1600 × 900 px). Gambar ditampilkan utuh dan dipusatkan, tanpa dipotong.</p></div>
+        <div className="sm:col-span-2"><label htmlFor="slideImage" className={labelClass}>Gambar carousel {initialData ? "(pilih jika ingin mengganti)" : <span className="text-rose-500">*</span>}</label><input id="slideImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFile} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-blue-800" /><p className="mt-1.5 text-[11px] text-slate-500">JPG, PNG, WebP, atau GIF · maksimal 10 MB. Disarankan banner landscape rasio 16:9, minimal 1200 × 675 px (ideal 1600 × 900 px). Gambar ditampilkan utuh dan dipusatkan, tanpa dipotong.</p></div>
         {previewUrl && <div className="sm:col-span-2"><img src={previewUrl} alt="Pratinjau slide" className="max-h-64 w-full rounded-2xl bg-slate-100 object-contain" /></div>}
         <label className="sm:col-span-2 flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4"><input type="checkbox" name="isActive" checked={formData.isActive} onChange={updateField} className="h-4 w-4 accent-blue-800" /><span className="text-xs font-bold text-slate-700">Tampilkan slide di beranda</span></label>
       </div>

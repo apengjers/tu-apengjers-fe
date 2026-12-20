@@ -21,7 +21,7 @@ function Notice({ notice }) {
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
-  const [needLogin, setNeedLogin] = useState(!localStorage.getItem("token"));
+  const [needLogin, setNeedLogin] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [form, setForm] = useState({ displayName: "", phone: "" });
   const [photoFile, setPhotoFile] = useState(null);
@@ -34,7 +34,6 @@ export default function ProfilePage() {
   const fileRef = useRef(null);
 
   useEffect(() => {
-    if (!localStorage.getItem("token")) return undefined;
     let active = true;
     api
       .get("/api/users/me")

@@ -398,7 +398,6 @@ export default function LoginModal({
 
   const finishAuth = useCallback(
     (data) => {
-      localStorage.setItem('token', data.token);
       setWelcomeName(data.user?.displayName || data.user?.email || '');
       setLoading(false);
       setView('success');

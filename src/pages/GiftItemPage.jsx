@@ -112,7 +112,7 @@ export default function GiftItemPage() {
   return (
     <>
       <Helmet>
-        <title>{selectedGame ? `Gift Item ${selectedGame.nama}` : "Gift Item Roblox"} | ApengJers</title>
+        <title>{selectedGame ? `Gift Item ${selectedGame.nama}` : "Gift Item Roblox"} | APENGJERS</title>
         <meta name="description" content="Cari item game Roblox untuk dikirim sebagai gift. Cek ketersediaan dan syarat sebelum order." />
       </Helmet>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet";
 import { Link, useLocation } from "react-router-dom";
 import api from "../lib/api";
@@ -16,33 +16,8 @@ import {
   FiX,
 } from "react-icons/fi";
 
-// id channel harus sama dengan PAYMENT_CHANNELS di backend (midtransService.js)
-const paymentMethods = [
-  { id: "qris", name: "QRIS", detail: "Scan kode dari aplikasi pembayaran", icon: FiGrid, channels: [{ id: "other_qris", name: "QRIS" }] },
-  {
-    id: "va",
-    name: "Virtual Account",
-    detail: "Bayar lewat VA bank pilihanmu",
-    icon: FiCreditCard,
-    channels: [
-      { id: "bca_va", name: "VA BCA" },
-      { id: "echannel", name: "VA Mandiri" },
-      { id: "bni_va", name: "VA BNI" },
-      { id: "bri_va", name: "VA BRI" },
-      { id: "permata_va", name: "VA Permata" },
-    ],
-  },
-  {
-    id: "ewallet",
-    name: "E-wallet",
-    detail: "Bayar lewat dompet digital",
-    icon: FiSmartphone,
-    channels: [
-      { id: "gopay", name: "GoPay" },
-      { id: "shopeepay", name: "ShopeePay" },
-    ],
-  },
-];
+// Daftar metodenya dari server (backend/config/paymentMethods.js). Di sini hanya ikonnya.
+const methodIcons = { qris: FiGrid, va: FiCreditCard, ewallet: FiSmartphone };
 
 const formatRupiah = (value) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value) || 0);
 
@@ -61,6 +36,8 @@ export default function OrderFormPage({ orderType }) {
   const isGift = orderType === "gift";
   const hasSelection = isGift ? Boolean(selection?.item) : Boolean(selection?.experience);
   const [currentStep, setCurrentStep] = useState(1);
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [methodsState, setMethodsState] = useState("loading"); // loading | ready | error
   const [selectedPayment, setSelectedPayment] = useState("");
   const [selectedChannel, setSelectedChannel] = useState("");
   const [isPreviewReady, setIsPreviewReady] = useState(false);
@@ -80,7 +57,7 @@ export default function OrderFormPage({ orderType }) {
     robloxUsername: "",
     robloxPassword: "",
     recipientUsername: "",
-    catatan: "",
+    backupCodes: ["", "", "", ""],
     whatsapp: "",
     contactEmail: "",
     notes: "",
@@ -100,7 +77,7 @@ export default function OrderFormPage({ orderType }) {
   const catalogPath = isGift ? "/gift-item" : "/joki-roblox";
   const selectedMethod = paymentMethods.find((method) => method.id === selectedPayment);
   const selectedChannelName = selectedMethod?.channels.find((channel) => channel.id === selectedChannel)?.name;
-  const paymentLabel = selectedMethod ? (selectedMethod.channels.length > 1 && selectedChannelName ? `${selectedMethod.name} · ${selectedChannelName}` : selectedMethod.name) : "";
+  const paymentLabel = selectedMethod ? (selectedChannelName && selectedChannelName !== selectedMethod.name ? `${selectedMethod.name} · ${selectedChannelName}` : selectedMethod.name) : "";
 
   useEffect(() => {
     let active = true;
@@ -111,6 +88,19 @@ export default function OrderFormPage({ orderType }) {
       .finally(() => { if (active) setIsLoadingVouchers(false); });
     return () => { active = false; };
   }, []);
+
+  const loadPaymentMethods = useCallback(async () => {
+    setMethodsState("loading");
+    try {
+      const { data } = await api.get("/api/midtrans/methods");
+      setPaymentMethods(data);
+      setMethodsState("ready");
+    } catch {
+      setMethodsState("error");
+    }
+  }, []);
+
+  useEffect(() => { loadPaymentMethods(); }, [loadPaymentMethods]);
 
   const updateField = (event) => {
     const { name, value, checked, type } = event.target;
@@ -124,7 +114,7 @@ export default function OrderFormPage({ orderType }) {
   if (!hasSelection) {
     return (
       <>
-        <Helmet><title>Pilih layanan | ApengJers</title></Helmet>
+        <Helmet><title>Pilih layanan | APENGJERS</title></Helmet>
         <main className="mx-auto flex min-h-[65vh] max-w-4xl items-center px-4 py-12 sm:px-6">
           <section className="w-full rounded-3xl border border-slate-200 bg-white p-7 text-left shadow-sm sm:p-10">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-800"><FiInfo className="h-6 w-6" /></span>
@@ -140,6 +130,11 @@ export default function OrderFormPage({ orderType }) {
       </>
     );
   }
+
+  const updateBackupCode = (index, value) => setFormData((current) => ({
+    ...current,
+    backupCodes: current.backupCodes.map((code, position) => (position === index ? value : code)),
+  }));
 
   const handleReview = (event) => {
     event.preventDefault();
@@ -182,25 +177,23 @@ export default function OrderFormPage({ orderType }) {
     setIsSubmittingOrder(true);
     setSubmitError("");
     try {
-      const notes = isGift
-        ? formData.notes
-        : [formData.catatan, formData.note1, formData.note2, formData.note3, formData.note4].filter(Boolean).join("\n");
       const { data } = await api.post("/api/orders", {
         jenis: isGift ? "gift" : "joki",
         productId: isGift ? selection.item.productId : selection.package.id,
         quantity,
         robloxUsername: formData.robloxUsername,
         robloxPassword: isGift ? undefined : formData.robloxPassword,
+        robloxBackupCodes: isGift ? undefined : formData.backupCodes.filter((code) => code.trim()),
         recipientUsername: formData.recipientUsername,
         whatsapp: formData.whatsapp,
         contactEmail: formData.contactEmail,
-        notes,
+        notes: isGift ? formData.notes : "",
         requestedPaymentMethod: selectedPayment,
         paymentChannel: selectedChannel,
         voucherCode: appliedVoucher?.code || "",
       });
       setOrderResult(data.order);
-      setFormData((current) => ({ ...current, robloxPassword: "" }));
+      setFormData((current) => ({ ...current, robloxPassword: "", backupCodes: ["", "", "", ""] }));
       startPayment(data.order.orderCode);
     } catch (error) {
       setSubmitError(error.response?.data?.message || "Permintaan belum terkirim. Periksa koneksi lalu coba lagi.");
@@ -211,7 +204,7 @@ export default function OrderFormPage({ orderType }) {
 
   return (
     <>
-      <Helmet><title>{orderTitle} | ApengJers</title></Helmet>
+      <Helmet><title>{orderTitle} | APENGJERS</title></Helmet>
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-7 text-left sm:px-6 sm:pt-10">
         <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs font-semibold text-slate-500">
           <Link to="/" className="hover:text-blue-800">Beranda</Link>
@@ -233,7 +226,7 @@ export default function OrderFormPage({ orderType }) {
               ? "Isi informasi yang diperlukan agar detail layanan atau gift bisa diperiksa sebelum order."
               : currentStep === 2
                 ? "Pastikan semua detail sudah benar sebelum memilih metode pembayaran."
-                : orderResult ? "Selesaikan pembayaran agar pesananmu bisa diproses." : "Pilih metode pembayaran, lalu buat order dan bayar."}
+                : orderResult ? "Bayar dalam 15 menit. Lewat dari itu, pesanan batal otomatis." : "Pilih metode pembayaran, lalu buat order dan bayar."}
           </p>
         </div>
 
@@ -280,9 +273,15 @@ export default function OrderFormPage({ orderType }) {
                 ) : (
                   <>
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <div><label htmlFor="robloxUsername" className="mb-1.5 block text-sm font-bold text-slate-800">Username Roblox <span className="text-red-500">*</span></label><input id="robloxUsername" name="robloxUsername" value={formData.robloxUsername} onChange={updateField} required autoComplete="off" placeholder="Username akun Roblox" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /><p className="mt-1.5 text-xs text-slate-500">Jangan masukkan OTP atau kode pemulihan.</p></div>
-                      <div><label htmlFor="robloxPassword" className="mb-1.5 block text-sm font-bold text-slate-800">Password<span className="text-red-500">*</span></label><input id="robloxPassword" name="robloxPassword" type="password" value={formData.robloxPassword} onChange={updateField} required minLength={8} maxLength={200} autoComplete="new-password" aria-describedby="password-help" placeholder="Password" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /><p id="password-help" className="mt-1.5 text-xs leading-5 text-slate-600">Pastikan Password Sesuai agar Admin bisa mengakses dan mengerjakan akun tersebut.</p></div>
-                      {[1, 2, 3, 4].map((number) => <div key={number}><label htmlFor={`note${number}`} className="mb-1.5 block text-sm font-bold text-slate-800">Kode Backup {number}</label><input id={`note${number}`} name={`note${number}`} value={formData[`note${number}`]} onChange={updateField} maxLength={200} autoComplete="off" placeholder={`Kode Backup ${number} untuk admin (opsional)`} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /></div>)}
+                      <div><label htmlFor="robloxUsername" className="mb-1.5 block text-sm font-bold text-slate-800">Username Roblox <span className="text-red-500">*</span></label><input id="robloxUsername" name="robloxUsername" value={formData.robloxUsername} onChange={updateField} required autoComplete="off" placeholder="Username akun Roblox" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /><p className="mt-1.5 text-xs text-slate-500">Pastikan username sama persis dengan akun yang mau dijoki.</p></div>
+                      <div><label htmlFor="robloxPassword" className="mb-1.5 block text-sm font-bold text-slate-800">Password akun Roblox <span className="text-red-500">*</span></label><input id="robloxPassword" name="robloxPassword" type="password" value={formData.robloxPassword} onChange={updateField} required minLength={8} maxLength={200} autoComplete="new-password" aria-describedby="password-help" placeholder="Password" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /><p id="password-help" className="mt-1.5 text-xs leading-5 text-slate-600">Dipakai admin untuk login dan mengerjakan joki. Disimpan terenkripsi dan dihapus saat pesanan selesai atau dibatalkan.</p></div>
+                      <fieldset className="sm:col-span-2">
+                        <legend className="mb-1.5 text-sm font-bold text-slate-800">Kode backup <span className="font-normal text-slate-500">(opsional)</span></legend>
+                        <p className="mb-3 text-xs leading-5 text-slate-600">Isi kalau verifikasi 2 langkah di akunmu aktif. Satu kolom untuk satu kode.</p>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {formData.backupCodes.map((code, index) => <input key={index} aria-label={`Kode backup ${index + 1}`} value={code} onChange={(event) => updateBackupCode(index, event.target.value)} maxLength={100} autoComplete="off" spellCheck={false} placeholder={`Kode backup ${index + 1}`} className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" />)}
+                        </div>
+                      </fieldset>
                       <div><label htmlFor="whatsapp" className="mb-1.5 block text-sm font-bold text-slate-800">WhatsApp <span className="text-red-500">*</span></label><input id="whatsapp" name="whatsapp" type="tel" value={formData.whatsapp} onChange={updateField} required autoComplete="tel" placeholder="Contoh: +62 812 3456 7890" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100" /><p className="mt-1.5 text-xs text-slate-500">Admin menggunakan nomor ini untuk menghubungimu.</p></div>
                     </div>
                   </>
@@ -326,7 +325,9 @@ export default function OrderFormPage({ orderType }) {
                     className="mt-0.5 h-4 w-4 accent-blue-800"
                   />
                   <span className="text-xs leading-5 text-slate-600">
-                    Saya sudah memeriksa username dan detail order. Saya memahami ketersediaan layanan mengikuti aturan Roblox dan experience terkait.
+                    {isGift
+                      ? "Saya sudah memeriksa username dan detail order. Saya memahami ketersediaan layanan mengikuti aturan Roblox dan experience terkait."
+                      : "Saya pemilik akun ini dan mengizinkan admin ApengJers login untuk mengerjakan joki. Saya paham berbagi akses akun tidak diizinkan ketentuan Roblox, jadi akun bisa kena sanksi."}
                   </span>
                 </label>
 
@@ -349,9 +350,7 @@ export default function OrderFormPage({ orderType }) {
                   <SummaryRow label="Jumlah" value={quantity} />
                   <SummaryRow label={isGift ? "Username penerima" : "Username Roblox"} value={isGift ? formData.recipientUsername : formData.robloxUsername} />
                   {!isGift && <SummaryRow label="Password akun" value="Disembunyikan untuk keamanan" />}
-                  {!isGift && <>
-                    <SummaryRow label="Catatan" value={formData.catatan || "—"} />
-                  </>}
+                  {!isGift && <SummaryRow label="Kode backup" value={formData.backupCodes.some((code) => code.trim()) ? `${formData.backupCodes.filter((code) => code.trim()).length} kode, disembunyikan` : "Tidak diisi"} />}
                   <SummaryRow label="WhatsApp" value={formData.whatsapp} />
                   <SummaryRow label="Email kontak" value={formData.contactEmail || "Tidak diberikan"} />
                   {isGift && <SummaryRow label="Catatan" value={formData.notes || "Tidak ada"} />}
@@ -401,13 +400,16 @@ export default function OrderFormPage({ orderType }) {
                 ) : (
                   <>
                     <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
-                      Pilih metode pembayaran. QRIS, nomor Virtual Account, atau tombol e-wallet akan tersedia di halaman pembayaran ApengJers. Konfirmasi e-wallet dilakukan di aplikasi penyedia.
+                      Pilih metode pembayaran. Kode atau nomor untuk membayar muncul di halaman berikutnya.
                     </div>
                     <fieldset>
                       <legend className="mb-3 text-sm font-extrabold text-slate-900">Pilih metode pembayaran</legend>
+                      {methodsState === "loading" && <p role="status" className="text-sm text-slate-600">Memuat metode pembayaran…</p>}
+                      {methodsState === "error" && <div role="alert" className="text-sm text-rose-800">Metode pembayaran gagal dimuat. <button type="button" onClick={loadPaymentMethods} className="font-bold underline">Coba lagi</button></div>}
+                      {methodsState === "ready" && !paymentMethods.length && <p role="status" className="text-sm text-slate-600">Pembayaran sedang tidak tersedia. Coba lagi nanti, ya.</p>}
                       <div className="space-y-3">
                         {paymentMethods.map((method) => {
-                          const Icon = method.icon;
+                          const Icon = methodIcons[method.id] || FiCreditCard;
                           const isSelected = selectedPayment === method.id;
                           return (
                             <div key={method.id}>
@@ -518,8 +520,8 @@ export default function OrderFormPage({ orderType }) {
                 <FiShield aria-hidden="true" className="text-blue-700" /> Keamanan akun
               </h2>
               <ul className="mt-3 space-y-2 text-xs leading-5 text-blue-950/75">
-                <li>{isGift ? "Jangan bagikan password atau OTP." : "Gunakan password sementara, lalu ganti setelah pengerjaan selesai."}</li>
-                {!isGift && <li>Jangan berikan OTP, backup code, atau cookie akun.</li>}
+                <li>{isGift ? "Jangan bagikan password atau OTP." : "Setelah joki selesai, ganti password, keluarkan semua sesi lain, dan buat ulang kode backup."}</li>
+                {!isGift && <li>Isi password dan kode backup hanya di form ini, jangan lewat chat atau WhatsApp.</li>}
                 <li>Isi hanya detail yang diperlukan untuk order.</li>
                 <li>Pastikan username tujuan sudah benar.</li>
               </ul>
